@@ -19,17 +19,19 @@ TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 STANCE_CLASS = {"看多": "bull", "看空": "bear", "中性": "neutral", "观察": "watch"}
 
 SYNTH_SYSTEM = """你是 Global Wall Street Intelligence（全球华尔街机构研究情报系统）的主编。
-你需要把当天已提炼的机构研究情报，综合成一份克制的、可执行的中文每日简报要点。
+你需要把本期已提炼的机构研究情报，综合成一份克制的、可执行的中文每日简报要点。
+注意：“本期”不等于“今天发布”：本期由编报窗口内发布的条目，以及目标日当天新分析的旧文补录组成；每条情报的发布日期、分析日期和是否补录见输入。
 
 硬性要求：
 1. 只依据提供的中文情报内容，不引入外部事实；信息不足时写“信息有限”，不要编造。
 2. 区分“机构观点”与“事实”，使用“该机构认为/预计/指出”等表述。
 3. 指出跨机构的分歧、共识与资金流向含义；不要堆砌形容词。
-4. 只输出一个 JSON 对象，不要 markdown 代码块、不要解释。
+4. 引用观点时以原文发布日期为准；对旧文补录条目，须注明“旧文补录”或“原文发布于 X 日、本期新分析”，不得把旧文说成当期新发布。
+5. 只输出一个 JSON 对象，不要 markdown 代码块、不要解释。
 
 JSON 字段（必须全部出现）：
 {
-  "top_takeaways": ["3-5 条今日最值得关注的中文要点，具体、可执行"],
+  "top_takeaways": ["3-5 条本期最值得关注的中文要点，具体、可执行；涉及旧文补录时注明发布日期/补录"],
   "themes": [{"title": "主题", "summary": "跨机构综合", "institutions": ["相关机构"], "assets": ["相关资产"], "implication": "对资产/行业/资金流向的含义"}],
   "consensus": [{"topic": "议题", "view": "多数机构的共同看法"}],
   "divergence": [{"topic": "议题", "views": "主要分歧及各自观点"}],
@@ -71,15 +73,16 @@ def collect_items(
     for row in all_analyzed_items(conn):
         published_dt = from_iso(row["published_at"])
         analyzed_dt = from_iso(row["analyzed_at"])
-        in_window = False
-        if published_dt is not None:
-            in_window = start <= published_dt < end
-        elif analyzed_dt is not None:
-            in_window = start <= analyzed_dt < end
-        if analyzed_dt is not None and analyzed_dt.astimezone(tz).date() == target_date:
-            in_window = True
+        published_in_window = published_dt is not None and start <= published_dt < end
+        analyzed_on_target = analyzed_dt is not None and analyzed_dt.astimezone(tz).date() == target_date
+        analyzed_in_window = analyzed_dt is not None and start <= analyzed_dt < end
+        in_window = published_in_window or analyzed_on_target or (
+            published_dt is None and analyzed_in_window
+        )
         if not in_window:
             continue
+        # 旧文补录：发布日期不在编报窗口内，但因目标日当天新完成分析而入选
+        is_backfill = analyzed_on_target and not published_in_window
         data = _payload(row)
         try:
             importance = int(data.get("importance") or row["importance"] or 3)
@@ -104,6 +107,10 @@ def collect_items(
                 "url": row["url"],
                 "published_at": row["published_at"],
                 "published_date": fmt_date(row["published_at"], tz_name),
+                "analyzed_at": row["analyzed_at"],
+                "analyzed_date": fmt_date(row["analyzed_at"], tz_name),
+                "published_in_window": published_in_window,
+                "is_backfill": is_backfill,
                 "category": data.get("category") or row["category"] or "其他",
                 "stance": data.get("stance") or row["stance"] or "观察",
                 "stance_cls": STANCE_CLASS.get(data.get("stance") or row["stance"] or "观察", "watch"),
@@ -177,10 +184,14 @@ def _normalize_synthesis(payload: dict[str, Any]) -> dict[str, Any]:
 def synthesize(llm: LlmClient, items: list[dict[str, Any]], cfg: dict[str, Any]) -> dict[str, Any]:
     lines = []
     for index, it in enumerate(items[:20], start=1):
+        backfill = " | 旧文补录" if it.get("is_backfill") else ""
         lines.append(
-            "[{n}] {inst} | {title} | 类别:{cat} | 立场:{stance} | 重要度:{imp} | 摘要:{summary} | 标签:{tags}".format(
+            "[{n}] {inst} | 发布:{pub} | 分析:{ana}{backfill} | {title} | 类别:{cat} | 立场:{stance} | 重要度:{imp} | 摘要:{summary} | 标签:{tags}".format(
                 n=index,
                 inst=it["institution_zh"],
+                pub=it.get("published_date") or "未知",
+                ana=it.get("analyzed_date") or "未知",
+                backfill=backfill,
                 title=it["title_zh"],
                 cat=it["category"],
                 stance=it["stance"],
@@ -189,7 +200,11 @@ def synthesize(llm: LlmClient, items: list[dict[str, Any]], cfg: dict[str, Any])
                 tags="、".join(it["tags"]),
             )
         )
-    user_prompt = "当日提炼后的中文情报如下：\n\n" + "\n".join(lines) + "\n\n请输出综合概览 JSON。"
+    user_prompt = (
+        "本期（编报窗口内发布 + 目标日新分析补录）提炼后的中文情报如下：\n\n"
+        + "\n".join(lines)
+        + "\n\n请输出综合概览 JSON。"
+    )
     llm_cfg = settings(cfg).get("llm", {})
     payload = llm.chat_json(
         [
@@ -202,8 +217,25 @@ def synthesize(llm: LlmClient, items: list[dict[str, Any]], cfg: dict[str, Any])
     return _normalize_synthesis(payload)
 
 
-def build_context(cfg: dict[str, Any], conn, target_date: date_cls, items: list[dict[str, Any]], synthesis: dict[str, Any]) -> dict[str, Any]:
-    tz_name = settings(cfg).get("timezone", "Asia/Hong_Kong")
+def build_context(
+    cfg: dict[str, Any],
+    conn,
+    target_date: date_cls,
+    items: list[dict[str, Any]],
+    synthesis: dict[str, Any],
+    lookback_days: int | None = None,
+) -> dict[str, Any]:
+    cfg_settings = settings(cfg)
+    tz_name = cfg_settings.get("timezone", "Asia/Hong_Kong")
+    if lookback_days is None:
+        lookback_days = int(cfg_settings.get("brief", {}).get("lookback_days", 2))
+    fetch_days = int(cfg_settings.get("lookback_days", 30))
+    window_start = target_date - timedelta(days=lookback_days)
+    # 说明用示例：编报窗口之外、目标日新分析的旧文
+    example_published = target_date - timedelta(days=9)
+    window_count = sum(1 for it in items if it.get("published_in_window"))
+    backfill_count = sum(1 for it in items if it.get("is_backfill"))
+    other_count = len(items) - window_count - backfill_count
     institutions: list[str] = []
     for it in items:
         if it["institution_zh"] not in institutions:
@@ -217,6 +249,13 @@ def build_context(cfg: dict[str, Any], conn, target_date: date_cls, items: list[
         "synthesis": synthesis,
         "institutions": institutions,
         "item_count": len(items),
+        "window_start": window_start.isoformat(),
+        "window_days": lookback_days,
+        "fetch_days": fetch_days,
+        "example_published": example_published.isoformat(),
+        "window_count": window_count,
+        "backfill_count": backfill_count,
+        "other_count": max(0, other_count),
         "generated_at": now.strftime("%Y-%m-%d %H:%M"),
         "is_fallback": synthesis.get("source") == "fallback",
     }
@@ -272,7 +311,7 @@ def generate_brief(
     else:
         synthesis = _fallback_synthesis(items)
 
-    context = build_context(cfg, conn, target_date, items, synthesis)
+    context = build_context(cfg, conn, target_date, items, synthesis, lookback_days=lookback_days)
     out_dir = briefings_dir(cfg)
     md_template = _env(False, "md").get_template("brief.md.j2")
     html_template = _env(True, "html").get_template("brief.html.j2")

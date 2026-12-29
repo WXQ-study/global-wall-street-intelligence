@@ -6,6 +6,7 @@ import json
 import sys
 from datetime import date as date_cls
 
+from . import __version__
 from .analyze import analyze_item
 from .brief import generate_brief
 from .config import db_path, load_config, settings
@@ -189,6 +190,9 @@ def build_parser() -> argparse.ArgumentParser:
         prog="wsi",
         description="Global Wall Street Intelligence — 全球华尔街机构研究情报系统",
     )
+    parser.add_argument(
+        "--version", action="version", version=f"Global Wall Street Intelligence {__version__}"
+    )
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("discover", parents=[common], help="发现候选文章链接")
@@ -210,7 +214,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("brief", parents=[common], help="生成中文每日简报")
     p.add_argument("--date", help="目标日期 YYYY-MM-DD（默认今天）")
-    p.add_argument("--lookback", type=int, default=None, help="回看天数（默认 2）")
+    p.add_argument("--lookback", type=int, default=None, help="编报窗口回看天数（默认 2，含目标日共 3 天）")
     p.set_defaults(func=cmd_brief)
 
     p = sub.add_parser("run", parents=[common], help="一键运行：抓取 → 分析 → 简报")
@@ -218,7 +222,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--limit", type=int, default=None, help="每个来源最多抓取多少条")
     p.add_argument("--analyze-limit", type=int, default=20, help="本次最多分析多少条")
     p.add_argument("--date", help="目标日期 YYYY-MM-DD（默认今天）")
-    p.add_argument("--lookback", type=int, default=None, help="回看天数（默认 2）")
+    p.add_argument("--lookback", type=int, default=None, help="编报窗口回看天数（默认 2，含目标日共 3 天）")
     p.add_argument("--quiet", action="store_true")
     p.add_argument("--no-fetch", action="store_true")
     p.add_argument("--no-analyze", action="store_true")

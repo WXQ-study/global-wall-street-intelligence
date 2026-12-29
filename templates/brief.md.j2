@@ -4,21 +4,33 @@
 
 > 本简报基于公开来源的英文研究摘要或文章，由 AI 提炼为中文，非投资建议。原文链接见各条目。
 
+## 编报口径
+
+- **抓取窗口**：最近 {{ fetch_days }} 天内发布/更新的原文进入抓取（无日期页面单独标记）；该窗口只约束抓取阶段。
+- **编报窗口**：目标日及其前 {{ window_days }} 天，即 {{ window_start }} 至 {{ date_label }}（共 {{ window_days + 1 }} 个自然日）发布的原文。
+- **旧文补录**：目标日当天新完成分析的条目，不论发布日期是否早于编报窗口，都补入本期并标注“补录”，同时给出发布日期和分析日期。
+- **引用日期**：以原文发布日期为准，补录条目同时注明分析日期。例：{{ example_published }} 发布、{{ date_label }} 分析 → 进入本期，标注“发布 {{ example_published }} · 分析 {{ date_label }}（补录）”，不写成“{{ date_label }} 发布”。
 {% if items %}
-## 一、今日要点
+- **本期构成**：共 {{ items|length }} 条 —— 编报窗口内发布 {{ window_count }} 条、旧文补录 {{ backfill_count }} 条{% if other_count %}、无日期 {{ other_count }} 条{% endif %}。
+{% endif %}
+
+{% if items %}
+## 一、本期要点
+
+> 以下要点综合自编报窗口内发布的条目及目标日新分析补录的旧文，不代表都是目标日发布的新观点。
 
 {% for point in synthesis.top_takeaways %}
 {{ loop.index }}. {{ point }}
 {% else %}
-今日暂无综合要点。
+本期暂无综合要点。
 {% endfor %}
 
 ## 二、机构观点速览
 
-| # | 机构 | 标题 | 类别 | 立场 | 重要度 |
-|---|------|------|------|------|--------|
+| # | 机构 | 标题 | 类别 | 立场 | 重要度 | 发布日期 |
+|---|------|------|------|------|--------|----------|
 {% for item in items %}
-| {{ loop.index }} | {{ item.institution_zh }} | {{ item.title_zh|replace("|", "\\|") }} | {{ item.category }} | {{ item.stance }} | {{ item.stars }} |
+| {{ loop.index }} | {{ item.institution_zh }} | {{ item.title_zh|replace("|", "\\|") }} | {{ item.category }} | {{ item.stance }} | {{ item.stars }} | {{ item.published_date or "见原文" }}{% if item.is_backfill %}（补录）{% endif %} |
 {% endfor %}
 
 ## 三、重点情报
@@ -26,7 +38,7 @@
 {% for item in items %}
 ### {{ loop.index }}. {{ item.title_zh }}
 
-**机构**：{{ item.institution_zh }} ｜ **日期**：{{ item.published_date or "见原文" }} ｜ **类别**：{{ item.category }} ｜ **立场**：{{ item.stance }} ｜ **重要度**：{{ item.stars }}{% if item.information_completeness == "summary_only" %} ｜ **内容完整度**：仅摘要{% endif %}
+**机构**：{{ item.institution_zh }} ｜ **发布**：{{ item.published_date or "见原文" }} ｜ **分析**：{{ item.analyzed_date or "见原文" }}{% if item.is_backfill %} ｜ **旧文补录**{% endif %} ｜ **类别**：{{ item.category }} ｜ **立场**：{{ item.stance }} ｜ **重要度**：{{ item.stars }}{% if item.information_completeness == "summary_only" %} ｜ **内容完整度**：仅摘要{% endif %}
 
 - **一句话结论**：{{ item.summary_zh or "（暂无摘要）" }}
 {% if item.key_points_zh %}
@@ -119,9 +131,9 @@
 {% endif %}
 
 {% else %}
-## 今日暂无新增情报
+## 本期暂无新增情报
 
-当前时间窗口内没有新增的机构研究条目。请检查来源配置、网络抓取结果或适当扩大时间窗口。
+编报窗口（{{ window_start }} 至 {{ date_label }}）内没有新发布的条目，目标日也没有补录的旧文。请检查来源配置、网络抓取结果或适当扩大时间窗口。
 
 {% endif %}
 

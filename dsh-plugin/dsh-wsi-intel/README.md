@@ -1,5 +1,7 @@
 # dsh-wsi-intel
 
+**版本：1.0.0**
+
 Global Wall Street Intelligence（全球华尔街机构研究情报系统）的 DeepSeek Harness 侧边栏插件。在应用左侧导航加入 **华尔街情报** 入口，点开即可一键更新、生成简报、切换历史简报，无需再手敲命令。
 
 ## 功能

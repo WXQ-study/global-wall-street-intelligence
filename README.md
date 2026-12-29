@@ -1,5 +1,7 @@
 # Global Wall Street Intelligence
 
+**版本：v1.0.0** ｜ 发布日期：2026-12-29
+
 全球华尔街机构研究情报系统。它持续追踪全球大型金融机构官网公开的英文原始研究/观点，抽取正文、用 LLM 提炼成结构化中文情报，并汇总为每日中文简报（Markdown + HTML）。
 
 重点不是普通财经新闻，而是回答：**大型机构如何判断全球经济、行业、资产价格与资本流向。**
@@ -39,6 +41,8 @@ $env:DEEPSEEK_API_KEY = "sk-..."
 # 2. 项目根目录 .env（参考 .env.example）
 # 3. 复用本机 DSH 凭据：~/.dsh/.credentials.yaml 中的 refs.DEEPSEEK_API_KEY
 
+# 查看版本
+python -m wsi --version
 # 看状态
 python -m wsi status --recent 5
 # 先看看发现了哪些候选链接
@@ -107,11 +111,13 @@ state.sqlite3: items (status=fetched)
 
 ### 关键规则
 
-- **抓取窗口**：`settings.lookback_days`（默认 30 天）内的文章；发布频率低的机构（如 JPM）也能覆盖。
+- **抓取窗口**：`settings.lookback_days`（默认 30 天）内发布/更新的文章进入抓取；发布频率低的机构（如 JPM）也能覆盖。该窗口只约束抓取阶段。
 - **每来源上限**：`settings.max_items_per_source`（默认 4 条/次），`max_scan_per_source`（默认 30 个候选）防止误抓太多。
 - **日期策略**：优先用页面 meta/JSON-LD 中的发布日期；缺失时回退到 sitemap lastmod；整页都取不到日期时仍保留并标记 `date_missing`。
 - **相关度过滤**：LLM 为每条内容打 `relevance`（1–5），低于 2（如生活/娱乐/纯宣传）不进入简报。
-- **简报日期窗口**：`settings.brief.lookback_days`（默认 2 天）看发布日期；当天分析的旧文章也会进入当天简报（按分析时间归属），日期标注仍显示原文日期。
+- **编报窗口**：`settings.brief.lookback_days`（默认 2 天）指“目标日及其前 2 天”，即 D-2 至 D 共 3 个自然日内发布的文章。
+- **旧文补录**：目标日（D）当天新完成分析的旧文，即使发布日期早于编报窗口，也补入 D 日简报并标注“旧文补录”。
+- **引用日期**：一律以原文发布日期为准，补录条目同时标注分析日期。例：12 月 20 日发布、12 月 29 日分析的文章进入 12 月 29 日简报，标注“发布 2026-12-20 · 分析 2026-12-29（补录）”，不写成“12 月 29 日发布”。
 - **失败处理**：单条抓取/分析失败不中断整次运行；错误写入 `items.error`，下次 `analyze` 自动重试。
 - **LLM 输出截断**：`finish_reason=length` 时自动加大 `max_tokens` 重试一次，减少长报告 JSON 被截断导致的失败。
 - **回退**：LLM 不可用或条目少于 2 条时，简报会使用本地回退摘要（不中断生成）。
@@ -142,7 +148,7 @@ state.sqlite3: items (status=fetched)
 | `llm.item_max_tokens` / `synthesis_max_tokens` | 3000 / 3000 | 输出 token 预算 |
 | `llm.use_dsh_credentials` | `true` | 是否尝试读取 `~/.dsh/.credentials.yaml` |
 | `brief.max_items` | 20 | 简报最多条目数 |
-| `brief.lookback_days` | 2 | 简报日期回看天数 |
+| `brief.lookback_days` | 2 | 编报窗口回看天数（D-2 至 D 共 3 个自然日；旧文补录另计） |
 
 API Key 读取顺序：环境变量 `DEEPSEEK_API_KEY` → `LLM_API_KEY` → `OPENAI_API_KEY` → 项目根目录 `.env` → `~/.dsh/.credentials.yaml` 的 `refs.DEEPSEEK_API_KEY` → `settings.llm.api_key`。
 
@@ -193,14 +199,15 @@ python -m wsi fetch --source example_bank --limit 1
 
 每天生成 `data/briefings/YYYY-MM-DD.{md,html}`（同时写入 `latest.md`、`latest.html` 和 `index.html`）：
 
-1. **今日要点**：LLM 综合的 3–5 条。
-2. **机构观点速览**：编号表格（机构、标题、类别、立场、重要度）。
-3. **重点情报**：每条一段/多段结构化中文（标题、机构、日期、类别、立场、重要度、结论、核心观点、关键数字、跟踪信号、风险提示、标签、原文链接）。
-4. **跨机构主题与资金流向**：LLM 分主题综合并给出资产含义。
-5. **共识 / 分歧**（如有）。
-6. **跟踪清单**：可执行的观察指标。
+1. **编报口径**：并列说明 30 天抓取窗口、2 天编报窗口、旧文补录规则和引用日期（附 12 月 20 日发布、12 月 29 日分析的示例）。
+2. **本期要点**：LLM 综合的 3–5 条；开头注明“本期”由编报窗口内条目与目标日补录的旧文组成，不代表都是目标日发布的新观点。
+3. **机构观点速览**：编号表格（机构、标题、类别、立场、重要度、发布日期）。
+4. **重点情报**：每条一段/多段结构化中文（标题、机构、**发布日期与分析日期**、补录标识、类别、立场、重要度、结论、核心观点、关键数字、跟踪信号、风险提示、标签、原文链接）。
+5. **跨机构主题与资金流向**：LLM 分主题综合并给出资产含义。
+6. **共识 / 分歧**（如有）。
+7. **跟踪清单**：可执行的观察指标。
 
-系统提示词要求：只用原文、区分“机构观点”与“事实”、保留数字/时间/资产/机构名称；如果原文只是摘要，标注“仅摘要”。
+系统提示词要求：只用原文、区分“机构观点”与“事实”、保留数字/时间/资产/机构名称；如果原文只是摘要，标注“仅摘要”。综合要点时须以原文发布日期为引用日期，旧文补录不得写成当期新发布。
 
 ---
 
@@ -250,6 +257,7 @@ wallstreet-intel/
 ├─ data/                     运行产物（SQLite、简报）
 ├─ requirements.txt
 ├─ .env.example
+├─ CHANGELOG.md              版本变更记录
 └─ README.md
 ```
 

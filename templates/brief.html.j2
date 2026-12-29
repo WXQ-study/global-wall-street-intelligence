@@ -39,6 +39,15 @@
     background: #fffaeb; border: 1px solid #fedf89; color: #7a4b0a;
     font-size: 13px;
   }
+  .scope {
+    margin: 0 0 22px; padding: 12px 18px; border-radius: 10px;
+    background: #f0f6ff; border: 1px solid #cfe0ff; color: #173a6b;
+    font-size: 13px;
+  }
+  .scope h3 { margin: 0 0 4px; font-size: 13.5px; }
+  .scope ul { margin: 0; padding-left: 18px; }
+  .scope li { margin: 3px 0; }
+  .scope-note { margin: -6px 0 12px; font-size: 12.5px; color: var(--muted); }
   section { margin-top: 30px; }
   h2 {
     font-size: 19px; margin: 0 0 14px; padding-left: 12px;
@@ -77,6 +86,7 @@
   .badge.bear { background:var(--bear-bg); color:var(--bear); }
   .badge.neutral { background:var(--neutral-bg); color:var(--neutral); }
   .badge.watch { background:var(--watch-bg); color:var(--watch); }
+  .badge.backfill { background:#fff4e5; color:#b54708; }
   .stars { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
   .summary {
     margin: 0 0 14px; padding: 12px 15px; border-radius: 10px;
@@ -141,6 +151,7 @@
     <div class="pills">
       <span class="pill">覆盖机构：{{ institutions|join(" / ") if institutions else "暂无" }}</span>
       <span class="pill">本期 {{ items|length }} 条</span>
+      {% if backfill_count %}<span class="pill">旧文补录 {{ backfill_count }} 条</span>{% endif %}
       <span class="pill"><a href="index.html">简报归档 →</a></span>
     </div>
   </header>
@@ -149,9 +160,21 @@
     本简报基于公开来源的英文研究摘要或文章，由 AI 提炼为中文，非投资建议。原文链接见各条目。
   </div>
 
+  <div class="scope">
+    <h3>编报口径</h3>
+    <ul>
+      <li><strong>抓取窗口</strong>：最近 {{ fetch_days }} 天内发布/更新的原文进入抓取（无日期页面单独标记）；该窗口只约束抓取阶段。</li>
+      <li><strong>编报窗口</strong>：目标日及其前 {{ window_days }} 天，即 {{ window_start }} 至 {{ date_label }}（共 {{ window_days + 1 }} 个自然日）发布的原文。</li>
+      <li><strong>旧文补录</strong>：目标日当天新完成分析的条目，不论发布日期是否早于编报窗口，都补入本期并标注“补录”，同时给出发布日期和分析日期。</li>
+      <li><strong>引用日期</strong>：以原文发布日期为准，补录条目同时注明分析日期。例：{{ example_published }} 发布、{{ date_label }} 分析 → 标注“发布 {{ example_published }} · 分析 {{ date_label }}（补录）”，不写成“{{ date_label }} 发布”。</li>
+      {% if items %}<li><strong>本期构成</strong>：共 {{ items|length }} 条 —— 编报窗口内发布 {{ window_count }} 条、旧文补录 {{ backfill_count }} 条{% if other_count %}、无日期 {{ other_count }} 条{% endif %}。</li>{% endif %}
+    </ul>
+  </div>
+
   {% if items %}
   <section class="takeaways card">
-    <h2>今日要点</h2>
+    <h2>本期要点</h2>
+    <p class="scope-note">综合自本期编报窗口内发布的条目及目标日补录的旧文，不代表都是目标日发布的新观点。</p>
     {% if synthesis.top_takeaways %}
     <ol>
       {% for point in synthesis.top_takeaways %}
@@ -159,7 +182,7 @@
       {% endfor %}
     </ol>
     {% else %}
-    <p>今日暂无综合要点。</p>
+    <p>本期暂无综合要点。</p>
     {% endif %}
   </section>
 
@@ -169,7 +192,7 @@
       <table>
         <thead>
           <tr>
-            <th>#</th><th>机构</th><th>标题</th><th>类别</th><th>立场</th><th>重要度</th>
+            <th>#</th><th>机构</th><th>标题</th><th>类别</th><th>立场</th><th>重要度</th><th>发布日期</th>
           </tr>
         </thead>
         <tbody>
@@ -181,6 +204,7 @@
             <td>{{ item.category }}</td>
             <td><span class="badge {{ item.stance_cls }}">{{ item.stance }}</span></td>
             <td class="stars">{{ item.stars }}</td>
+            <td>{{ item.published_date or "见原文" }}{% if item.is_backfill %} <span class="badge backfill">补录</span>{% endif %}</td>
           </tr>
           {% endfor %}
         </tbody>
@@ -197,7 +221,9 @@
         <span class="badge source">{{ item.institution_zh }}</span>
         <span class="badge cat">{{ item.category }}</span>
         <span class="badge {{ item.stance_cls }}">{{ item.stance }}</span>
-        {% if item.published_date %}<span class="badge">{{ item.published_date }}</span>{% endif %}
+        {% if item.published_date %}<span class="badge">发布 {{ item.published_date }}</span>{% endif %}
+        {% if item.analyzed_date %}<span class="badge">分析 {{ item.analyzed_date }}</span>{% endif %}
+        {% if item.is_backfill %}<span class="badge backfill">旧文补录</span>{% endif %}
         {% if item.information_completeness == "summary_only" %}<span class="badge">仅摘要</span>{% endif %}
         <span class="stars">{{ item.stars }}</span>
       </div>
@@ -305,8 +331,8 @@
   </section>
   {% else %}
   <section class="card empty">
-    <h2 style="border:none; padding:0; text-align:center;">今日暂无新增情报</h2>
-    <p>当前时间窗口内没有新增的机构研究条目。请检查来源配置、网络抓取结果或适当扩大时间窗口。</p>
+    <h2 style="border:none; padding:0; text-align:center;">本期暂无新增情报</h2>
+    <p>编报窗口（{{ window_start }} 至 {{ date_label }}）内没有新发布的条目，目标日也没有补录的旧文。请检查来源配置、网络抓取结果或适当扩大时间窗口。</p>
   </section>
   {% endif %}
 

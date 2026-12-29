@@ -92,7 +92,7 @@ try {
 if (md) {
   const b = inspect(md);
   check(b.tags.table >= 1 && b.tags.strong >= 1 && b.tags.h3 >= 1, "brief renders tables and sections", JSON.stringify(b.tags));
-  check(b.text.includes("今日要点") && b.text.includes("高盛"), "brief text contains key sections");
+  check(b.text.includes("本期要点") && b.text.includes("编报口径") && b.text.includes("高盛"), "brief text contains key sections");
 } else {
   console.log("skip brief checks (no generated briefing found)");
 }
