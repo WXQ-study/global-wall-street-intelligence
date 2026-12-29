@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全球华尔街机构研究情报 · 简报归档</title>
+<style>
+  :root { --ink:#172033; --muted:#667085; --line:#e4e7ec; --bg:#f5f6f8; --accent:#0f3d91; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; line-height:1.6; }
+  .wrap { max-width: 860px; margin: 0 auto; padding: 40px 20px; }
+  .hero { background: linear-gradient(135deg, #0b2a5b, #123f8a); color:#fff; border-radius: 16px; padding: 28px 32px; }
+  .eyebrow { letter-spacing: .18em; font-size: 11px; opacity:.75; }
+  h1 { margin: 8px 0 4px; font-size: 26px; }
+  .sub { opacity:.85; font-size: 14px; }
+  .list { margin-top: 24px; background:#fff; border:1px solid var(--line); border-radius: 14px; overflow:hidden; }
+  .row { display:flex; justify-content:space-between; align-items:center; padding: 16px 22px; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:none; }
+  a { color: var(--accent); text-decoration:none; font-weight:600; }
+  a:hover { text-decoration:underline; }
+  .meta { color: var(--muted); font-size: 13px; }
+  .empty { padding: 24px; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">GLOBAL WALL STREET INTELLIGENCE</div>
+    <h1>每日简报归档</h1>
+    <div class="sub">全球大型金融机构公开研究 → 中文情报</div>
+  </header>
+  <div class="list">
+    {% for entry in entries %}
+    <div class="row">
+      <a href="{{ entry.date }}.html">{{ entry.date }}</a>
+      <span class="meta">{{ entry.item_count }} 条 ｜ <a href="{{ entry.date }}.md">Markdown</a></span>
+    </div>
+    {% else %}
+    <div class="empty">暂无简报。</div>
+    {% endfor %}
+  </div>
+  <p class="meta" style="margin-top:18px;">生成于 {{ generated_at }}；本页仅索引本地生成的简报文件。</p>
+</div>
+</body>
+</html>

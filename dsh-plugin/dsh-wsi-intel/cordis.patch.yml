@@ -1,0 +1,4 @@
+# dsh bundle patch: inserts the Wall Street Intelligence plugin into a profile's layer stack.
+- insert:
+    - id: wsi-intel
+      name: 'dsh-wsi-intel'

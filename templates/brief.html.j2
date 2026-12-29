@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全球华尔街机构研究情报 · {{ date_label }} 每日简报</title>
+<style>
+  :root {
+    --ink:#172033; --muted:#667085; --line:#e4e7ec; --bg:#f4f6f9;
+    --card:#ffffff; --navy:#0b2a5b; --navy2:#123f8a; --accent:#1a56db;
+    --gold:#b7791f; --bull:#067647; --bull-bg:#ecfdf3;
+    --bear:#b42318; --bear-bg:#fef3f2; --watch:#475467; --watch-bg:#f2f4f7;
+    --neutral:#175cd3; --neutral-bg:#eff8ff;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+    line-height:1.7; -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 920px; margin: 0 auto; padding: 32px 18px 56px; }
+  .hero {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy2) 100%);
+    color:#fff; border-radius: 18px; padding: 30px 32px 26px;
+    box-shadow: 0 10px 30px rgba(11,42,91,.18);
+  }
+  .eyebrow { font-size: 11px; letter-spacing: .2em; opacity: .72; font-weight: 600; }
+  .hero h1 { margin: 8px 0 2px; font-size: 27px; letter-spacing: .01em; }
+  .hero .sub { font-size: 15px; opacity: .9; }
+  .pills { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+  .pill {
+    font-size: 12px; padding: 4px 11px; border-radius: 999px;
+    background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.18);
+  }
+  .pill a { color:#fff; text-decoration:none; }
+  .disclaimer {
+    margin: 16px 0 22px; padding: 12px 16px; border-radius: 10px;
+    background: #fffaeb; border: 1px solid #fedf89; color: #7a4b0a;
+    font-size: 13px;
+  }
+  section { margin-top: 30px; }
+  h2 {
+    font-size: 19px; margin: 0 0 14px; padding-left: 12px;
+    border-left: 4px solid var(--accent); line-height: 1.35;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 20px 22px; box-shadow: 0 1px 2px rgba(16,24,40,.04);
+  }
+  .takeaways ol { margin: 0; padding-left: 22px; }
+  .takeaways li { margin: 9px 0; }
+  .takeaways li::marker { color: var(--accent); font-weight: 700; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 14px; background: var(--card); }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 640px; }
+  th {
+    text-align: left; font-size: 12px; color: var(--muted); font-weight: 600;
+    padding: 12px 14px; background: #f9fafb; border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: none; }
+  td.stars { color: var(--gold); white-space: nowrap; letter-spacing: 1px; }
+  .item {
+    background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+    padding: 22px 24px; margin-bottom: 18px; box-shadow: 0 1px 2px rgba(16,24,40,.04);
+  }
+  .item h3 { margin: 0 0 10px; font-size: 18px; line-height: 1.45; }
+  .badges { display:flex; flex-wrap:wrap; gap:7px; align-items:center; margin-bottom: 14px; }
+  .badge {
+    font-size: 11.5px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: var(--watch-bg); color: var(--watch); white-space: nowrap;
+  }
+  .badge.source { background:#eef4ff; color:#1849a9; }
+  .badge.cat { background:#f4f3ff; color:#5925dc; }
+  .badge.bull { background:var(--bull-bg); color:var(--bull); }
+  .badge.bear { background:var(--bear-bg); color:var(--bear); }
+  .badge.neutral { background:var(--neutral-bg); color:var(--neutral); }
+  .badge.watch { background:var(--watch-bg); color:var(--watch); }
+  .stars { color: var(--gold); font-size: 14px; letter-spacing: 1px; }
+  .summary {
+    margin: 0 0 14px; padding: 12px 15px; border-radius: 10px;
+    background: #f8fafc; border-left: 3px solid var(--accent); font-weight: 600;
+  }
+  .block { margin-top: 14px; }
+  .block h4 {
+    margin: 0 0 6px; font-size: 12.5px; color: var(--muted);
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .block ul { margin: 0; padding-left: 20px; }
+  .block li { margin: 4px 0; }
+  .tags { margin-top: 14px; display:flex; flex-wrap:wrap; gap:6px; }
+  .tag { font-size: 11.5px; color: var(--muted); background:#f2f4f7; padding:2px 9px; border-radius: 999px; }
+  .item-foot {
+    margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--line);
+    font-size: 13px;
+  }
+  .item-foot a { color: var(--accent); text-decoration: none; font-weight: 600; }
+  .item-foot a:hover { text-decoration: underline; }
+  .theme { padding: 14px 0; border-bottom: 1px solid var(--line); }
+  .theme:last-child { border-bottom: none; }
+  .theme h3 { margin: 0 0 4px; font-size: 16px; }
+  .theme p { margin: 0 0 6px; }
+  .theme .meta { font-size: 13px; color: var(--muted); }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .subcard { background:#f9fafb; border:1px solid var(--line); border-radius: 10px; padding: 14px 16px; }
+  .subcard h3 { margin: 0 0 8px; font-size: 14px; }
+  .subcard ul { margin:0; padding-left: 18px; }
+  .subcard li { margin: 4px 0; }
+  .watchlist { list-style: none; padding-left: 0; }
+  .watchlist li { position: relative; padding-left: 26px; margin: 8px 0; }
+  .watchlist li::before {
+    content: "☐"; position: absolute; left: 0; top: 0; color: var(--accent); font-size: 16px;
+  }
+  .empty { text-align:center; color: var(--muted); padding: 40px 20px; }
+  footer {
+    margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: 12.5px;
+  }
+  footer p { margin: 6px 0; }
+  @media (max-width: 720px) {
+    .grid2 { grid-template-columns: 1fr; }
+    .hero { padding: 24px 20px; }
+    .hero h1 { font-size: 22px; }
+    .item, .card { padding: 18px; }
+  }
+  @media print {
+    body { background:#fff; }
+    .wrap { max-width: none; padding: 0; }
+    .hero { box-shadow:none; }
+    .item, .card, .table-wrap { break-inside: avoid; box-shadow:none; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <div class="eyebrow">GLOBAL WALL STREET INTELLIGENCE</div>
+    <h1>全球华尔街机构研究情报 · 每日简报</h1>
+    <div class="sub">{{ date_label }}（{{ weekday }}）</div>
+    <div class="pills">
+      <span class="pill">覆盖机构：{{ institutions|join(" / ") if institutions else "暂无" }}</span>
+      <span class="pill">本期 {{ items|length }} 条</span>
+      <span class="pill"><a href="index.html">简报归档 →</a></span>
+    </div>
+  </header>
+
+  <div class="disclaimer">
+    本简报基于公开来源的英文研究摘要或文章，由 AI 提炼为中文，非投资建议。原文链接见各条目。
+  </div>
+
+  {% if items %}
+  <section class="takeaways card">
+    <h2>今日要点</h2>
+    {% if synthesis.top_takeaways %}
+    <ol>
+      {% for point in synthesis.top_takeaways %}
+      <li>{{ point }}</li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p>今日暂无综合要点。</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2>机构观点速览</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th><th>机构</th><th>标题</th><th>类别</th><th>立场</th><th>重要度</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in items %}
+          <tr>
+            <td>{{ loop.index }}</td>
+            <td>{{ item.institution_zh }}</td>
+            <td>{{ item.title_zh }}</td>
+            <td>{{ item.category }}</td>
+            <td><span class="badge {{ item.stance_cls }}">{{ item.stance }}</span></td>
+            <td class="stars">{{ item.stars }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section>
+    <h2>重点情报</h2>
+    {% for item in items %}
+    <article class="item">
+      <h3>{{ loop.index }}. {{ item.title_zh }}</h3>
+      <div class="badges">
+        <span class="badge source">{{ item.institution_zh }}</span>
+        <span class="badge cat">{{ item.category }}</span>
+        <span class="badge {{ item.stance_cls }}">{{ item.stance }}</span>
+        {% if item.published_date %}<span class="badge">{{ item.published_date }}</span>{% endif %}
+        {% if item.information_completeness == "summary_only" %}<span class="badge">仅摘要</span>{% endif %}
+        <span class="stars">{{ item.stars }}</span>
+      </div>
+      <p class="summary">{{ item.summary_zh or "（暂无摘要）" }}</p>
+      {% if item.key_points_zh %}
+      <div class="block">
+        <h4>核心观点</h4>
+        <ul>
+          {% for point in item.key_points_zh %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if item.notable_numbers %}
+      <div class="block">
+        <h4>关键数字</h4>
+        <ul>
+          {% for point in item.notable_numbers %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if item.signals %}
+      <div class="block">
+        <h4>跟踪信号</h4>
+        <ul>
+          {% for point in item.signals %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if item.risk_flags %}
+      <div class="block">
+        <h4>风险提示</h4>
+        <ul>
+          {% for point in item.risk_flags %}<li>{{ point }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if item.tags %}
+      <div class="tags">
+        {% for tag in item.tags %}<span class="tag">{{ tag }}</span>{% endfor %}
+      </div>
+      {% endif %}
+      <div class="item-foot">
+        <a href="{{ item.url }}" target="_blank" rel="noopener">阅读原文：{{ item.title }} →</a>
+      </div>
+    </article>
+    {% endfor %}
+  </section>
+
+  <section class="card">
+    <h2>跨机构主题与资金流向</h2>
+    {% if synthesis.themes %}
+    {% for theme in synthesis.themes %}
+    <div class="theme">
+      <h3>{{ theme.title }}</h3>
+      <p>{{ theme.summary }}</p>
+      <div class="meta">
+        {% if theme.institutions %}相关机构：{{ theme.institutions|join("、") }}{% endif %}
+        {% if theme.assets %} ｜ 相关资产：{{ theme.assets|join("、") }}{% endif %}
+      </div>
+      {% if theme.implication %}<p class="meta">含义：{{ theme.implication }}</p>{% endif %}
+    </div>
+    {% endfor %}
+    {% else %}
+    <p>暂无跨机构主题综合。</p>
+    {% endif %}
+    {% if synthesis.consensus or synthesis.divergence %}
+    <div class="grid2" style="margin-top:18px;">
+      {% if synthesis.consensus %}
+      <div class="subcard">
+        <h3>机构共识</h3>
+        <ul>
+          {% for entry in synthesis.consensus %}<li><strong>{{ entry.topic }}</strong>：{{ entry.view }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+      {% if synthesis.divergence %}
+      <div class="subcard">
+        <h3>主要分歧</h3>
+        <ul>
+          {% for entry in synthesis.divergence %}<li><strong>{{ entry.topic }}</strong>：{{ entry.views }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endif %}
+    </div>
+    {% endif %}
+    {% if synthesis.capital_flow_signals %}
+    <div class="block">
+      <h4>资金流向观察</h4>
+      <ul>
+        {% for point in synthesis.capital_flow_signals %}<li>{{ point }}</li>{% endfor %}
+      </ul>
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2>跟踪清单</h2>
+    {% if synthesis.watchlist %}
+    <ul class="watchlist">
+      {% for point in synthesis.watchlist %}<li>{{ point }}</li>{% endfor %}
+    </ul>
+    {% else %}
+    <p>暂无明确跟踪事项。</p>
+    {% endif %}
+  </section>
+  {% else %}
+  <section class="card empty">
+    <h2 style="border:none; padding:0; text-align:center;">今日暂无新增情报</h2>
+    <p>当前时间窗口内没有新增的机构研究条目。请检查来源配置、网络抓取结果或适当扩大时间窗口。</p>
+  </section>
+  {% endif %}
+
+  <footer>
+    <p><strong>来源与方法</strong>：本简报只使用上列公开网页的英文摘要/正文，由大模型逐条提炼并综合生成；不对原文之外的未公开信息做推断。若需完整论证、数据与披露，请阅读各条目原文链接。</p>
+    <p>由 Global Wall Street Intelligence 自动生成于 {{ generated_at }}（{{ date_label }} {{ weekday }}）。</p>
+  </footer>
+</div>
+</body>
+</html>

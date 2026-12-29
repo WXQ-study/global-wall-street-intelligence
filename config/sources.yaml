@@ -1,0 +1,108 @@
+# Global Wall Street Intelligence — 来源与运行配置
+# 只抓取机构官网公开的研究/观点页面；请遵守各站点 robots.txt 与使用条款。
+
+settings:
+  timezone: Asia/Hong_Kong
+  data_dir: data
+
+  # 抓取阶段：只处理最近 N 天发布/更新的文章（覆盖发布频率较低的机构，如 JPM）
+  lookback_days: 30
+  # 每个来源每次运行最多抓取多少条新文章
+  max_items_per_source: 4
+  # 正文少于该字符数视为抽取失败
+  min_content_chars: 400
+
+  discovery:
+    # 每个来源最多保留多少候选链接
+    max_candidates_per_source: 80
+    # 如果遇到 sitemap index，最多跟进几个子 sitemap
+    follow_index_limit: 5
+    # 每个来源最多尝试抓取多少个候选页
+    max_scan_per_source: 30
+
+  http:
+    timeout: 40
+    retries: 3
+    backoff: 1.5
+    delay: 0.3
+    respect_robots: true
+
+  llm:
+    base_url: https://api.deepseek.com
+    model: deepseek-flash
+    synthesis_model: deepseek-flash
+    temperature: 0.2
+    max_tokens: 2500
+    item_max_tokens: 3000
+    synthesis_max_tokens: 3000
+    timeout: 120
+    retries: 3
+    # 如果环境变量和 .env 里没有 key，会尝试读取 ~/.dsh/.credentials.yaml
+    use_dsh_credentials: true
+
+  brief:
+    max_items: 20
+    # 简报默认回看最近几天（含今天）
+    lookback_days: 2
+
+sources:
+  - id: goldman_sachs
+    name: Goldman Sachs
+    name_zh: 高盛
+    tier: 1
+    type: sitemap
+    urls:
+      - https://www.goldmansachs.com/sitemap-1.xml
+    # 只取研究/文章页面；排除 PDF、播客(talks/exchanges)与 top-of-mind 博客
+    include: '^https://www\.goldmansachs\.com/(?:[^/]+/)*insights/(?:articles|the-markets|outlooks|goldman-sachs-research)/[^/]+/?$'
+    exclude: '\.(?:pdf|xml)$'
+    extractor: gs_next
+    priority: 10
+    enabled: true
+    notes: >-
+      高盛官网 Insights 文章；正文存放在 __NEXT_DATA__ 中，用 gs_next 抽取。
+
+  - id: morgan_stanley
+    name: Morgan Stanley
+    name_zh: 摩根士丹利
+    tier: 1
+    type: sitemap
+    urls:
+      - https://www.morganstanley.com/sitemap.xml
+    include: '^https://www\.morganstanley\.com/insights/articles/[^/]+/?$'
+    exclude: '\.(?:pdf|xml)$'
+    extractor: auto
+    priority: 9
+    enabled: true
+    notes: >-
+      摩根士丹利 Insights 文章；日期在 meta content_publishedat 中，通用正文抽取即可。
+
+  - id: jpmorgan
+    name: J.P. Morgan
+    name_zh: 摩根大通
+    tier: 1
+    type: sitemap
+    urls:
+      - https://www.jpmorgan.com/US/en/sitemap.xml
+    include: '^https://www\.jpmorgan\.com/(?:[a-z]{2}/[a-z]{2}/)?insights/(?:global-research|markets-and-economy|research)/.+$'
+    exclude: '\.(?:pdf|xml)$'
+    extractor: jpm
+    priority: 8
+    enabled: true
+    notes: >-
+      摩根大通 Global Research / Markets & Economy；正文是一组 .cmp-text 区块。
+
+  - id: deutsche_bank
+    name: Deutsche Bank Research
+    name_zh: 德意志银行研究
+    tier: 1
+    type: html_links
+    urls:
+      - https://www.dbresearch.com/PROD/IE-PROD/HOME.alias
+    include: '^https://www\.dbresearch\.com/PROD/IE-PROD/PROD\d+'
+    exclude: '\.(?:pdf|xml)$'
+    extractor: auto
+    priority: 7
+    enabled: true
+    notes: >-
+      德意志银行研究首页上的 PROD 文章/报告链接（.xhtml、.report 等 HTML 页面；PDF 暂不支持）。

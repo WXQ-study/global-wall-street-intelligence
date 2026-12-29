@@ -1,0 +1,132 @@
+# 全球华尔街机构研究情报 · 每日简报
+
+**{{ date_label }}（{{ weekday }}）** ｜ 覆盖机构：{{ institutions|join(" / ") if institutions else "暂无" }} ｜ 本期 {{ items|length }} 条
+
+> 本简报基于公开来源的英文研究摘要或文章，由 AI 提炼为中文，非投资建议。原文链接见各条目。
+
+{% if items %}
+## 一、今日要点
+
+{% for point in synthesis.top_takeaways %}
+{{ loop.index }}. {{ point }}
+{% else %}
+今日暂无综合要点。
+{% endfor %}
+
+## 二、机构观点速览
+
+| # | 机构 | 标题 | 类别 | 立场 | 重要度 |
+|---|------|------|------|------|--------|
+{% for item in items %}
+| {{ loop.index }} | {{ item.institution_zh }} | {{ item.title_zh|replace("|", "\\|") }} | {{ item.category }} | {{ item.stance }} | {{ item.stars }} |
+{% endfor %}
+
+## 三、重点情报
+
+{% for item in items %}
+### {{ loop.index }}. {{ item.title_zh }}
+
+**机构**：{{ item.institution_zh }} ｜ **日期**：{{ item.published_date or "见原文" }} ｜ **类别**：{{ item.category }} ｜ **立场**：{{ item.stance }} ｜ **重要度**：{{ item.stars }}{% if item.information_completeness == "summary_only" %} ｜ **内容完整度**：仅摘要{% endif %}
+
+- **一句话结论**：{{ item.summary_zh or "（暂无摘要）" }}
+{% if item.key_points_zh %}
+
+**核心观点**
+{% for point in item.key_points_zh %}
+- {{ point }}
+{% endfor %}
+{% endif %}
+{% if item.notable_numbers %}
+
+**关键数字**
+{% for point in item.notable_numbers %}
+- {{ point }}
+{% endfor %}
+{% endif %}
+{% if item.signals %}
+
+**跟踪信号**
+{% for point in item.signals %}
+- {{ point }}
+{% endfor %}
+{% endif %}
+{% if item.risk_flags %}
+
+**风险提示**
+{% for point in item.risk_flags %}
+- {{ point }}
+{% endfor %}
+{% endif %}
+{% if item.tags %}
+
+**标签**：{{ item.tags|join(" · ") }}
+{% endif %}
+
+**原文**：[{{ item.title }}]({{ item.url }})
+
+{% endfor %}
+## 四、跨机构主题与资金流向
+
+{% if synthesis.themes %}
+{% for theme in synthesis.themes %}
+### {{ theme.title }}
+
+{{ theme.summary }}
+{% if theme.institutions %}
+- **相关机构**：{{ theme.institutions|join("、") }}
+{% endif %}
+{% if theme.assets %}
+- **相关资产**：{{ theme.assets|join("、") }}
+{% endif %}
+{% if theme.implication %}
+- **含义**：{{ theme.implication }}
+{% endif %}
+
+{% endfor %}
+{% else %}
+暂无跨机构主题综合。
+{% endif %}
+
+{% if synthesis.consensus %}
+**机构共识**
+{% for entry in synthesis.consensus %}
+- **{{ entry.topic }}**：{{ entry.view }}
+{% endfor %}
+{% endif %}
+
+{% if synthesis.divergence %}
+**主要分歧**
+{% for entry in synthesis.divergence %}
+- **{{ entry.topic }}**：{{ entry.views }}
+{% endfor %}
+{% endif %}
+
+{% if synthesis.capital_flow_signals %}
+**资金流向观察**
+{% for point in synthesis.capital_flow_signals %}
+- {{ point }}
+{% endfor %}
+{% endif %}
+
+## 五、跟踪清单
+
+{% if synthesis.watchlist %}
+{% for point in synthesis.watchlist %}
+- [ ] {{ point }}
+{% endfor %}
+{% else %}
+暂无明确跟踪事项。
+{% endif %}
+
+{% else %}
+## 今日暂无新增情报
+
+当前时间窗口内没有新增的机构研究条目。请检查来源配置、网络抓取结果或适当扩大时间窗口。
+
+{% endif %}
+
+---
+
+**来源与方法**：本简报只使用上列公开网页的英文摘要/正文，由大模型逐条提炼并综合生成；不对原文之外的未公开信息做推断。若需完整论证、数据与披露，请阅读各条目原文链接。
+
+*由 Global Wall Street Intelligence 自动生成于 {{ generated_at }}（{{ date_label }} {{ weekday }}）。*
